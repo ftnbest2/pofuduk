@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Run to the Kraken — $POFU Game</title>
+<meta property="og:title" content="Run to the Kraken — win $50 · $25 · $10">
+<meta property="og:image" content="game-promo.png">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: "Baloo 2", "Comic Sans MS", "Chalkboard SE", "Segoe UI Rounded", "Segoe UI", system-ui, sans-serif;
+    background: linear-gradient(180deg, #7fd8e8 0%, #2ea3c4 30%, #12708f 70%, #0b5570 100%);
+    min-height: 100vh; color: #07384a; overflow-x: hidden;
+  }
+  .bubbles-bg { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+  .bubbles-bg span { position: absolute; bottom: -40px; border: 2px solid rgba(255,255,255,.45); border-radius: 50%; animation: rise linear infinite; }
+  @keyframes rise { to { transform: translateY(-110vh); } }
+  .wrap { position: relative; z-index: 1; max-width: 980px; margin: 0 auto; padding: 14px 12px 40px; }
+  header.top { text-align: center; color: #fff; padding: 8px 0 2px; }
+  header.top a { color: #ffe9a8; text-decoration: none; font-weight: 700; }
+  .panel {
+    background: rgba(255,255,255,.94); border-radius: 26px; padding: 22px 20px;
+    box-shadow: 0 12px 34px rgba(3,50,70,.35); margin: 14px auto; max-width: 860px;
+    border: 3px solid rgba(255,255,255,.8);
+  }
+  .hidden { display: none !important; }
+  /* ---------- INTRO SPLASH ---------- */
+  #introPanel { text-align: center; background: linear-gradient(180deg, #eafcff 0%, #bdeefb 55%, #8fdcef 100%); }
+  #introPanel h1 { font-size: clamp(34px, 7vw, 58px); color: #0a5d7d; letter-spacing: .5px; text-shadow: 0 3px 0 #fff, 0 6px 14px rgba(10,93,125,.25); }
+  #introPanel .tagline { font-size: clamp(15px, 3vw, 19px); color: #0d6e8f; font-weight: 700; margin-top: 4px; }
+  .intro-art { max-width: 520px; margin: 6px auto 0; }
+  .podium { display: flex; align-items: flex-end; justify-content: center; gap: 10px; margin: 16px auto 6px; max-width: 520px; }
+  .pod { flex: 1; border-radius: 16px 16px 10px 10px; color: #fff; font-weight: 800; padding: 10px 4px 12px; box-shadow: inset 0 -6px 0 rgba(0,0,0,.15), 0 6px 14px rgba(3,50,70,.25); }
+  .pod .medal { font-size: 30px; display: block; }
+  .pod .amt { font-size: clamp(20px, 5vw, 30px); display: block; }
+  .pod small { font-weight: 700; opacity: .92; }
+  .pod.p1 { background: linear-gradient(180deg, #ffd94d, #f5a623); height: 128px; }
+  .pod.p2 { background: linear-gradient(180deg, #cfd8dc, #90a4ae); height: 104px; }
+  .pod.p3 { background: linear-gradient(180deg, #f0a35e, #cd7f52); height: 88px; }
+  .intro-note { font-size: clamp(15px, 3vw, 18px); font-weight: 800; color: #0a5d7d; margin-top: 10px; }
+  .intro-end { margin-top: 6px; font-weight: 700; color: #b3541e; background: #fff3d6; border: 2px dashed #f5a623; display: inline-block; padding: 7px 14px; border-radius: 999px; font-size: clamp(13px, 2.8vw, 16px); }
+  .bigbtn {
+    display: inline-block; margin-top: 18px; background: linear-gradient(180deg, #ff8a7a, #f36d60);
+    color: #fff; font-size: clamp(20px, 4.5vw, 26px); font-weight: 800; border: none; cursor: pointer;
+    padding: 14px 44px; border-radius: 999px; box-shadow: 0 6px 0 #c94f43, 0 12px 22px rgba(3,50,70,.3);
+    transition: transform .08s;
+  }
+  .bigbtn:active { transform: translateY(4px); box-shadow: 0 2px 0 #c94f43; }
+  .bigbtn:disabled { background: #b9cdd4; box-shadow: 0 6px 0 #8fa9b3; cursor: not-allowed; }
+  /* ---------- GATE ---------- */
+  #gatePanel h2, #overPanel h2, #boardPanel h2 { color: #0a5d7d; text-align: center; font-size: clamp(22px, 5vw, 30px); }
+  .contest-line { text-align: center; font-weight: 800; color: #b3541e; background: #fff3d6; border-radius: 14px; padding: 9px 10px; margin: 12px 0; font-size: clamp(14px, 3vw, 17px); }
+  .field { margin: 14px 0; }
+  .field label { font-weight: 800; color: #0a5d7d; display: block; margin-bottom: 6px; }
+  .field input[type=text] { width: 100%; font-size: 18px; padding: 12px 14px; border-radius: 14px; border: 3px solid #7fd8e8; outline: none; font-family: inherit; }
+  .field input[type=text]:focus { border-color: #f5a623; }
+  .task { display: flex; align-items: center; gap: 10px; background: #eafcff; border: 2px solid #bdeefb; border-radius: 16px; padding: 10px 12px; margin: 10px 0; flex-wrap: wrap; }
+  .task a.taskbtn { background: #0a5d7d; color: #fff; text-decoration: none; font-weight: 800; padding: 9px 14px; border-radius: 999px; font-size: 15px; }
+  .task .chk { margin-left: auto; display: flex; align-items: center; gap: 7px; font-weight: 800; color: #0a5d7d; cursor: pointer; }
+  .task input[type=checkbox] { width: 24px; height: 24px; accent-color: #f36d60; cursor: pointer; }
+  .smallprint { font-size: 12.5px; color: #5b8291; text-align: center; margin-top: 10px; }
+  .center { text-align: center; }
+  /* ---------- GAME ---------- */
+  #hud { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-bottom: 8px; font-weight: 800; color: #0a5d7d; }
+  .hud-chip { background: #eafcff; border: 2px solid #bdeefb; border-radius: 999px; padding: 5px 13px; font-size: 15px; }
+  .hearts { font-size: 19px; letter-spacing: 2px; }
+  .progress-wrap { flex: 1 1 180px; min-width: 150px; }
+  .progress-label { font-size: 12px; text-align: center; color: #0d6e8f; }
+  .progress-bar { height: 14px; background: #d7eef5; border-radius: 999px; overflow: hidden; border: 2px solid #bdeefb; }
+  .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #ffd94d, #f36d60); transition: width .2s; }
+  #gameBox { position: relative; border-radius: 20px; overflow: hidden; box-shadow: 0 12px 30px rgba(3,50,70,.4); border: 3px solid rgba(255,255,255,.85); }
+  canvas#game { display: block; width: 100%; height: auto; touch-action: none; background: #12708f; }
+  #banner { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+  #banner div { background: rgba(7,56,74,.82); color: #ffd94d; font-size: clamp(24px, 6vw, 42px); font-weight: 800; padding: 12px 30px; border-radius: 999px; border: 3px solid #ffd94d; text-align: center; }
+  .hint { text-align: center; color: #dff6fd; font-weight: 700; margin-top: 8px; font-size: 14px; text-shadow: 0 1px 3px rgba(3,50,70,.6); }
+  /* ---------- GAME OVER / BOARD ---------- */
+  #overPanel .final { text-align: center; font-size: 19px; margin: 10px 0; color: #0a5d7d; font-weight: 700; }
+  #overPanel .final b { font-size: 30px; color: #f36d60; }
+  table.board { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 16px; }
+  table.board th { text-align: left; color: #0d6e8f; padding: 7px 8px; border-bottom: 3px solid #bdeefb; }
+  table.board td { padding: 7px 8px; border-bottom: 1px solid #e2f4fa; font-weight: 700; color: #0a445c; }
+  table.board tr.top1 td { color: #b8860b; } table.board tr.top2 td { color: #708090; } table.board tr.top3 td { color: #b0653a; }
+  .empty-board { text-align: center; color: #5b8291; font-weight: 700; padding: 14px 0; }
+  footer { text-align: center; color: #dff6fd; font-weight: 700; margin-top: 16px; font-size: 14px; }
+  footer a { color: #ffe9a8; }
+</style>
+</head>
+<body>
+<div class="bubbles-bg" id="bubblesBg"></div>
+<div class="wrap">
+  <header class="top">
+    <div>⭐ <a href="https://pofuduk.ink">POFUDUK · $POFU</a> 🐙</div>
+  </header>
+
+  <!-- ============ INTRO / PROMO SPLASH ============ -->
+  <section class="panel" id="introPanel">
+    <h1>🏃 Run to the Kraken!</h1>
+    <div class="tagline">Swim Pofuduk past the rival coins, hooks &amp; nets — the Kraken is watching from his throne!</div>
+    <div class="intro-art">
+      <svg viewBox="0 0 520 210" width="100%" role="img" aria-label="Pofuduk swimming toward the crowned Kraken on his throne">
+        <!-- throne -->
+        <rect x="408" y="30" width="86" height="140" rx="16" fill="#f5a623"/>
+        <rect x="420" y="44" width="62" height="112" rx="12" fill="#d94f4f"/>
+        <rect x="398" y="160" width="106" height="16" rx="8" fill="#c77f1a"/>
+        <!-- kraken -->
+        <g>
+          <path d="M416 108 a35 30 0 0 1 70 0 z" fill="#9680cd"/>
+          <rect x="416" y="104" width="70" height="26" fill="#9680cd"/>
+          <ellipse cx="428" cy="140" rx="9" ry="13" fill="#9680cd"/><ellipse cx="451" cy="144" rx="9" ry="13" fill="#9680cd"/><ellipse cx="474" cy="140" rx="9" ry="13" fill="#9680cd"/>
+          <circle cx="439" cy="112" r="4" fill="#322040"/><circle cx="463" cy="112" r="4" fill="#322040"/>
+          <path d="M443 122 q8 6 16 0" stroke="#322040" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <ellipse cx="430" cy="121" rx="6" ry="4" fill="#f48cae" opacity=".65"/><ellipse cx="472" cy="121" rx="6" ry="4" fill="#f48cae" opacity=".65"/>
+          <polygon points="432,74 432,58 442,68 451,54 460,68 470,58 470,74" fill="#ffcd40" stroke="#e0a800" stroke-width="2"/>
+        </g>
+        <!-- pofuduk star -->
+        <g>
+          <polygon points="110,38 124,76 164,78 132,102 143,141 110,118 77,141 88,102 56,78 96,76" fill="#f86e66"/>
+          <polygon points="110,52 120,80 149,82 126,99 134,128 110,111 86,128 94,99 71,82 100,80" fill="#fc9688"/>
+          <circle cx="110" cy="94" r="17" fill="#fda092"/>
+          <circle cx="103" cy="92" r="3.2" fill="#4a2626"/><circle cx="117" cy="92" r="3.2" fill="#4a2626"/>
+          <path d="M103 101 q7 6 14 0" stroke="#4a2626" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <ellipse cx="94" cy="100" rx="6" ry="4" fill="#f45c6e" opacity=".6"/><ellipse cx="126" cy="100" rx="6" ry="4" fill="#f45c6e" opacity=".6"/>
+        </g>
+        <!-- motion bubbles / stars -->
+        <circle cx="180" cy="70" r="6" fill="none" stroke="#fff" stroke-width="2" opacity=".8"/>
+        <circle cx="205" cy="100" r="4" fill="none" stroke="#fff" stroke-width="2" opacity=".7"/>
+        <circle cx="168" cy="120" r="3.5" fill="none" stroke="#fff" stroke-width="2" opacity=".6"/>
+        <polygon points="250,60 254,72 267,72 257,80 261,92 250,85 239,92 243,80 233,72 246,72" fill="#ffd94d"/>
+        <polygon points="320,120 323,129 332,129 325,135 328,144 320,139 312,144 315,135 308,129 317,129" fill="#ffd94d"/>
+        <path d="M30 190 q40 -14 80 0 t80 0 t80 0 t80 0 t80 0 t70 0" stroke="#fff" stroke-width="4" fill="none" opacity=".55" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="podium">
+      <div class="pod p2"><span class="medal">🥈</span><span class="amt">$25</span><small>2nd place</small></div>
+      <div class="pod p1"><span class="medal">🥇</span><span class="amt">$50</span><small>1st place 🏆</small></div>
+      <div class="pod p3"><span class="medal">🥉</span><span class="amt">$10</span><small>3rd place</small></div>
+    </div>
+    <div class="intro-note">🏆 Top 10 make the leaderboard — Top 3 get paid!</div>
+    <div><span class="intro-end">⏰ Ends Saturday 20:00 UTC — 1 hour before the $POFU launch on Hookit!</span></div>
+    <br>
+    <button class="bigbtn" id="toGateBtn">▶ Play</button>
+  </section>
+
+  <!-- ============ ENTRY GATE ============ -->
+  <section class="panel hidden" id="gatePanel">
+    <h2>🎟️ Enter the Race</h2>
+    <div class="contest-line">🏆 1st $50 · 2nd $25 · 3rd $10 — Contest ends Saturday 20:00 UTC, 1 hour before launch!</div>
+    <div class="field">
+      <label for="usernameInput">Your X username</label>
+      <input type="text" id="usernameInput" placeholder="@yourname" maxlength="20" autocomplete="off">
+    </div>
+    <div class="task">
+      <a class="taskbtn" href="https://x.com/PofudukInk/status/2135830632206873044" target="_blank" rel="noopener">🔁 Repost the pinned tweet</a>
+      <label class="chk"><input type="checkbox" id="rtCheck"> I did it</label>
+    </div>
+    <div class="task">
+      <a class="taskbtn" href="https://x.com/PofudukInk/status/2135830632206873044" target="_blank" rel="noopener">❤️ Like the pinned tweet</a>
+      <label class="chk"><input type="checkbox" id="likeCheck"> I did it</label>
+    </div>
+    <div class="center"><button class="bigbtn" id="playBtn" disabled>▶ Start Swimming!</button></div>
+    <div class="smallprint">Winners are verified before prizes are paid. One entry per X account — play fair, little star! ⭐</div>
+  </section>
+
+  <!-- ============ GAME ============ -->
+  <section class="panel hidden" id="gamePanel">
+    <div id="hud">
+      <span class="hud-chip">⭐ Score: <span id="hudScore">0</span></span>
+      <span class="hud-chip">🌊 Level: <span id="hudLevel">1</span></span>
+      <span class="hud-chip hearts" id="hudHearts">❤️❤️❤️</span>
+      <div class="progress-wrap">
+        <div class="progress-label">🐙 Distance to the Kraken</div>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      </div>
+    </div>
+    <div id="gameBox">
+      <canvas id="game" width="960" height="540"></canvas>
+      <div id="banner" class="hidden"><div id="bannerText">Level 1</div></div>
+    </div>
+    <div class="hint">Tap / click / hold — or press SPACE — to swim up. Let go to sink. Dodge the rival coins, hooks &amp; nets!</div>
+  </section>
+
+  <!-- ============ GAME OVER ============ -->
+  <section class="panel hidden" id="overPanel">
+    <h2>🌊 Game Over!</h2>
+    <div class="final">Final score: <b id="finalScore">0</b><br>Level reached: <b id="finalLevel">1</b></div>
+    <div class="center">
+      <button class="bigbtn" id="submitBtn">🏆 Submit Score</button>
+      <button class="bigbtn" id="againBtn" style="background:linear-gradient(180deg,#39b8d4,#12708f);box-shadow:0 6px 0 #0b5570;">↻ Play Again</button>
+    </div>
+    <div class="smallprint" id="submitMsg"></div>
+  </section>
+
+  <!-- ============ LEADERBOARD ============ -->
+  <section class="panel" id="boardPanel">
+    <h2>🏆 Top 10 Leaderboard</h2>
+    <div id="boardBody"><div class="empty-board">Loading…</div></div>
+    <div class="smallprint" id="boardMode"></div>
+  </section>
+
+  <footer>⭐ $POFU — the little star with one big dream · <a href="https://pofuduk.ink">pofuduk.ink</a> · <a href="https://x.com/PofudukInk" target="_blank" rel="noopener">@PofudukInk</a></footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+"use strict";
+/* ================= CONFIG (edit these) ================= */
+const SUPABASE_URL = "";   // e.g. "https://cgagmqqupnhsvjmiktct.supabase.co"
+const SUPABASE_KEY = "";   // publishable / anon key
+const PINNED_TWEET_URL = "https://x.com/PofudukInk/status/2135830632206873044";
+
+/* ============ DIFFICULTY TABLE — tune here ============
+   speed: px/frame @60fps · spawnMs: obstacle spawn interval
+   types: which obstacles can spawn · coinVy: rival coin vertical drift
+   fakeout: chance a coin suddenly shifts vertically (L5+)
+   hookDrop: hook descent speed · netChance: net share of spawns  */
+const LEVELS = {
+  1: { speed: 3.1, spawnMs: 1150, types: ["coin"],            coinVy: 0.6, fakeout: 0,    hookDrop: 0,   netChance: 0 },
+  2: { speed: 4.0, spawnMs: 950,  types: ["coin","hook"],     coinVy: 0.9, fakeout: 0,    hookDrop: 1.6, netChance: 0 },
+  3: { speed: 5.3, spawnMs: 760,  types: ["coin","hook","net"], coinVy: 1.3, fakeout: 0,  hookDrop: 2.4, netChance: 0.22 },
+  4: { speed: 6.6, spawnMs: 600,  types: ["coin","hook","net"], coinVy: 2.0, fakeout: 0.10, hookDrop: 3.2, netChance: 0.30 },
+  5: { speed: 7.8, spawnMs: 470,  types: ["coin","hook","net"], coinVy: 2.6, fakeout: 0.28, hookDrop: 4.2, netChance: 0.38 }
+};
+function levelCfg(lv) {
+  if (lv <= 5) return LEVELS[lv];
+  const extra = lv - 5; // L6+: brutal creep, capped
+  return {
+    speed: Math.min(11.5, 7.8 + extra * 0.55),
+    spawnMs: Math.max(330, 470 - extra * 28),
+    types: ["coin","hook","net"],
+    coinVy: Math.min(3.6, 2.6 + extra * 0.2),
+    fakeout: Math.min(0.5, 0.28 + extra * 0.05),
+    hookDrop: Math.min(6.0, 4.2 + extra * 0.35),
+    netChance: Math.min(0.45, 0.38 + extra * 0.015)
+  };
+}
+const LEVEL_DISTANCE = 620;      // distance units per level
+const MAX_SCORE_PER_SEC = 300;   // anti-cheat: hard plausibility cap
+
+/* ================= LEADERBOARD ================= */
+let sbClient = null;
+if (SUPABASE_URL && SUPABASE_KEY && window.supabase) {
+  try { sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY); } catch (e) { sbClient = null; }
+}
+const LS_KEY = "pofuduk_scores_local";
+function localScores() { try { return JSON.parse(localStorage.getItem(LS_KEY)) || []; } catch (e) { return []; } }
+function saveLocal(entry) { const a = localScores(); a.push(entry); localStorage.setItem(LS_KEY, JSON.stringify(a)); }
+async function fetchScores() {
+  if (sbClient) {
+    try {
+      const { data, error } = await sbClient.from("pofuduk_scores").select("username,score,level,created_at").order("score", { ascending: false }).limit(10);
+      if (!error && data) return { rows: data, live: true };
+    } catch (e) { /* fall through to local */ }
+  }
+  const rows = localScores().sort((a, b) => b.score - a.score).slice(0, 10);
+  return { rows: rows, live: false };
+}
+async function renderBoard() {
+  const body = document.getElementById("boardBody");
+  const mode = document.getElementById("boardMode");
+  const res = await fetchScores();
+  mode.textContent = res.live ? "Live leaderboard 🌐" : "Demo mode — scores saved on this device only.";
+  if (!res.rows.length) { body.innerHTML = '<div class="empty-board">No scores yet — be the first star on the board! ⭐</div>'; return; }
+  let html = '<table class="board"><tr><th>#</th><th>Player</th><th>Score</th><th>Level</th></tr>';
+  res.rows.forEach(function (r, i) {
+    const medal = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : (i + 1) + ".";
+    html += '<tr class="top' + (i + 1) + '"><td>' + medal + '</td><td>@' + escapeHtml(String(r.username).replace(/^@+/, "")) + '</td><td>' + r.score + '</td><td>' + r.level + '</td></tr>';
+  });
+  body.innerHTML = html + "</table>";
+}
+async function submitScore(username, score, level) {
+  const entry = { username: username, score: score, level: level, created_at: new Date().toISOString() };
+  if (sbClient) {
+    try {
+      const { error } = await sbClient.from("pofuduk_scores").insert({ username: username, score: score, level: level });
+      if (!error) return true;
+    } catch (e) { /* fall through */ }
+  }
+  saveLocal(entry); return false;
+}
+function escapeHtml(s) { return s.replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+
+/* ================= PANEL FLOW ================= */
+const $ = function (id) { return document.getElementById(id); };
+let playerName = "";
+$("toGateBtn").addEventListener("click", function () { $("introPanel").classList.add("hidden"); $("gatePanel").classList.remove("hidden"); });
+function gateCheck() {
+  const u = $("usernameInput").value.trim();
+  $("playBtn").disabled = !(u.replace(/^@+/, "").length >= 1 && $("rtCheck").checked && $("likeCheck").checked);
+}
+["usernameInput", "rtCheck", "likeCheck"].forEach(function (id) {
+  $(id).addEventListener("input", gateCheck); $(id).addEventListener("change", gateCheck);
+});
+$("playBtn").addEventListener("click", function () {
+  playerName = $("usernameInput").value.trim().replace(/^@+/, "");
+  $("gatePanel").classList.add("hidden"); $("overPanel").classList.add("hidden");
+  $("gamePanel").classList.remove("hidden");
+  startGame();
+});
+$("againBtn").addEventListener("click", function () {
+  $("overPanel").classList.add("hidden"); $("gamePanel").classList.remove("hidden"); startGame();
+});
+let submitted = false;
+$("submitBtn").addEventListener("click", async function () {
+  if (submitted) return; submitted = true;
+  $("submitBtn").disabled = true;
+  const live = await submitScore(playerName || "anonstar", finalScoreVal, finalLevelVal);
+  $("submitMsg").textContent = live ? "Score submitted to the live leaderboard! 🏆" : "Score saved (demo mode). Good luck, @" + (playerName || "anonstar") + "! ⭐";
+  renderBoard();
+});
+
+/* ================= GAME ================= */
+const cv = $("game"), ctx = cv.getContext("2d");
+const W = cv.width, H = cv.height;
+let running = false, raf = 0, lastTs = 0;
+let player, obstacles, pickups, hearts, score, level, levelDist, elapsed, spawnTimer, holding, invulnUntil, startTime;
+let finalScoreVal = 0, finalLevelVal = 1;
+const COIN_KINDS = [
+  { body: "#f2c14e", edge: "#d9a52b", kind: "dog" },
+  { body: "#7ed957", edge: "#4da832", kind: "frog" },
+  { body: "#ffe9c9", edge: "#e0b96f", kind: "cat" },
+  { body: "#c39bff", edge: "#966fe0", kind: "ghost" }
+];
+function showBanner(text, ms) {
+  $("bannerText").textContent = text; $("banner").classList.remove("hidden");
+  setTimeout(function () { $("banner").classList.add("hidden"); }, ms);
+}
+function startGame() {
+  player = { x: 140, y: H / 2, vy: 0, r: 30, tilt: 0 };
+  obstacles = []; pickups = []; hearts = 3; score = 0; level = 1; levelDist = 0;
+  elapsed = 0; spawnTimer = 400; holding = false; invulnUntil = 0; startTime = performance.now();
+  submitted = false; $("submitBtn").disabled = false; $("submitMsg").textContent = "";
+  running = true; lastTs = performance.now();
+  showBanner("⭐ Level 1 — Swim!", 1400);
+  cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
+  updateHud();
+}
+function updateHud() {
+  $("hudScore").textContent = Math.floor(score);
+  $("hudLevel").textContent = level;
+  $("hudHearts").textContent = "❤️".repeat(hearts) + "🖤".repeat(Math.max(0, 3 - hearts));
+  $("progressFill").style.width = Math.min(100, (levelDist / LEVEL_DISTANCE) * 100) + "%";
+}
+function spawnObstacle(cfg) {
+  const type = cfg.types[Math.floor(Math.random() * cfg.types.length)];
+  const y = 60 + Math.random() * (H - 140);
+  if (type === "coin") {
+    const k = COIN_KINDS[Math.floor(Math.random() * (level >= 4 ? COIN_KINDS.length : 3))];
+    obstacles.push({ type: "coin", x: W + 50, y: y, r: 27, body: k.body, edge: k.edge, kind: k.kind, phase: Math.random() * 6.28, vy: (Math.random() * 2 - 1) * cfg.coinVy, fakeTimer: 90 + Math.random() * 120 });
+  } else if (type === "hook") {
+    obstacles.push({ type: "hook", x: W + 40, y: 0, depth: 90 + Math.random() * 170, drop: 0, r: 20 });
+  } else if (type === "net") {
+    const hgt = 170 + Math.random() * 90;
+    obstacles.push({ type: "net", x: W + 60, y: Math.random() * (H - hgt), w: 46, h: hgt, r: 24 });
+  }
+  // collectibles drift in between obstacles
+  if (Math.random() < 0.55) {
+    const star = Math.random() < 0.45;
+    pickups.push({ type: star ? "star" : "bubble", x: W + 30 + Math.random() * 120, y: 50 + Math.random() * (H - 100), r: star ? 15 : 12, phase: Math.random() * 6.28 });
+  }
+}
+function loop(ts) {
+  if (!running) return;
+  const dt = Math.min(50, ts - lastTs); lastTs = ts;
+  const step = dt / 16.667; elapsed += dt / 1000;
+  const cfg = levelCfg(level);
+  // player physics: hold = thrust up, release = sink
+  if (holding) player.vy -= 1.05 * step; else player.vy += 0.5 * step;
+  player.vy = Math.max(-8.5, Math.min(8.5, player.vy));
+  player.y += player.vy * step;
+  player.y = Math.max(player.r + 4, Math.min(H - player.r - 26, player.y));
+  player.tilt = player.vy * 2.2;
+  // distance & score (anti-cheat: growth clamped to plausible rate)
+  const distGain = cfg.speed * step * 0.55;
+  levelDist += distGain;
+  const rawGain = distGain * 0.9;
+  const capGain = MAX_SCORE_PER_SEC * (dt / 1000);
+  score += Math.min(rawGain, capGain);
+  if (levelDist >= LEVEL_DISTANCE) {
+    levelDist = 0; level++;
+    showBanner(level >= 5 ? "🌊 Level " + level + " — BRUTAL!" : "⭐ Level " + level + "!", 1300);
+  }
+  // spawning
+  spawnTimer -= dt;
+  if (spawnTimer <= 0) { spawnObstacle(cfg); spawnTimer = cfg.spawnMs * (0.75 + Math.random() * 0.5); }
+  const now = performance.now();
+  // obstacles
+  for (let i = obstacles.length - 1; i >= 0; i--) {
+    const o = obstacles[i];
+    o.x -= cfg.speed * step;
+    if (o.type === "coin") {
+      o.phase += 0.06 * step;
+      o.y += Math.sin(o.phase) * 0.9 * step + o.vy * step * 0.4;
+      if (cfg.fakeout > 0) { // fake-out: sudden vertical shift
+        o.fakeTimer -= step;
+        if (o.fakeTimer <= 0) { if (Math.random() < cfg.fakeout) o.vy = (Math.random() < 0.5 ? -1 : 1) * cfg.coinVy * (1.4 + Math.random()); o.fakeTimer = 70 + Math.random() * 110; }
+      }
+      if (o.y < 40) { o.y = 40; o.vy = Math.abs(o.vy); } if (o.y > H - 60) { o.y = H - 60; o.vy = -Math.abs(o.vy); }
+    } else if (o.type === "hook") {
+      if (o.drop < o.depth) o.drop = Math.min(o.depth, o.drop + cfg.hookDrop * step * 3);
+      o.y = o.drop;
+    }
+    if (o.x < -90) { obstacles.splice(i, 1); continue; }
+    // collision (circle vs player)
+    let hit = false;
+    if (o.type === "net") {
+      const nx = Math.max(o.x, Math.min(player.x, o.x + o.w)), ny = Math.max(o.y, Math.min(player.y, o.y + o.h));
+      hit = Math.hypot(player.x - nx, player.y - ny) < player.r * 0.82;
+    } else if (o.type === "hook") {
+      hit = Math.hypot(player.x - o.x, player.y - (o.drop + 14)) < player.r * 0.82 + o.r * 0.7;
+    } else {
+      hit = Math.hypot(player.x - o.x, player.y - o.y) < player.r * 0.82 + o.r * 0.85;
+    }
+    if (hit && now > invulnUntil) {
+      hearts--; invulnUntil = now + 1300; obstacles.splice(i, 1); updateHud();
+      if (hearts <= 0) { gameOver(); return; }
+    }
+  }
+  // pickups
+  for (let i = pickups.length - 1; i >= 0; i--) {
+    const p = pickups[i];
+    p.x -= cfg.speed * step; p.phase += 0.08 * step;
+    if (p.x < -30) { pickups.splice(i, 1); continue; }
+    if (Math.hypot(player.x - p.x, player.y - p.y) < player.r + p.r + 4) {
+      const gain = p.type === "star" ? 50 : 10;
+      score += Math.min(gain, MAX_SCORE_PER_SEC * (dt / 1000) + gain); // collectible value, still rate-aware
+      if (score > elapsed * MAX_SCORE_PER_SEC + 60) score = elapsed * MAX_SCORE_PER_SEC + 60; // plausibility clamp
+      pickups.splice(i, 1);
+    }
+  }
+  draw(ts / 1000);
+  updateHud();
+  raf = requestAnimationFrame(loop);
+}
+function gameOver() {
+  running = false; cancelAnimationFrame(raf);
+  finalScoreVal = Math.floor(score); finalLevelVal = level;
+  $("finalScore").textContent = finalScoreVal; $("finalLevel").textContent = finalLevelVal;
+  $("gamePanel").classList.add("hidden"); $("overPanel").classList.remove("hidden");
+}
+/* ---------- input ---------- */
+function pressOn(e) { if (running) { holding = true; if (e.cancelable) e.preventDefault(); } }
+function pressOff() { holding = false; }
+cv.addEventListener("pointerdown", pressOn);
+window.addEventListener("pointerup", pressOff);
+window.addEventListener("pointercancel", pressOff);
+window.addEventListener("keydown", function (e) { if (e.code === "Space" || e.code === "ArrowUp") { holding = true; if (e.code === "Space") e.preventDefault(); } });
+window.addEventListener("keyup", function (e) { if (e.code === "Space" || e.code === "ArrowUp") holding = false; });
+
+/* ================= DRAWING ================= */
+function starPath(cx, cy, Ro, Ri, rot) {
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 === 0 ? Ro : Ri, a = rot + i * Math.PI / 5;
+    const x = cx + r * Math.cos(a), y = cy + r * Math.sin(a);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+}
+function drawPofuduk(x, y, s, tiltDeg, blink) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(tiltDeg * Math.PI / 180);
+  const layers = [[92, 44, "#f37066"], [78, 37, "#f88074"], [62, 30, "#fc9688"]];
+  layers.forEach(function (L) { starPath(0, 0, L[0] * s, L[1] * s, -Math.PI / 2); ctx.fillStyle = L[2]; ctx.fill(); });
+  // arm tip dots
+  ctx.fillStyle = "#fc9688";
+  for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * (Math.PI * 2 / 5); ctx.beginPath(); ctx.arc(72 * s * Math.cos(a), 72 * s * Math.sin(a), 15 * s, 0, 6.29); ctx.fill(); }
+  ctx.beginPath(); ctx.arc(0, 0, 37 * s, 0, 6.29); ctx.fillStyle = "#fda092"; ctx.fill();
+  ctx.fillStyle = "rgba(244,92,110,.55)";
+  ctx.beginPath(); ctx.ellipse(-29 * s, 13 * s, 10 * s, 6 * s, 0, 0, 6.29); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(29 * s, 13 * s, 10 * s, 6 * s, 0, 0, 6.29); ctx.fill();
+  ctx.strokeStyle = "#4a2626"; ctx.lineWidth = 3.4 * s; ctx.lineCap = "round";
+  if (blink) {
+    ctx.beginPath(); ctx.moveTo(-24 * s, -6 * s); ctx.lineTo(-12 * s, -6 * s); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(12 * s, -6 * s); ctx.lineTo(24 * s, -6 * s); ctx.stroke();
+  } else {
+    ctx.beginPath(); ctx.arc(-18 * s, -8 * s, 7.5 * s, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke();
+    ctx.beginPath(); ctx.arc(18 * s, -8 * s, 7.5 * s, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke();
+  }
+  ctx.beginPath(); ctx.arc(0, 9 * s, 11 * s, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke();
+  ctx.restore();
+}
+function drawKrakenThrone(t) {
+  const kx = W - 92, ky = H - 150 + Math.sin(t * 1.6) * 6;
+  // throne
+  ctx.fillStyle = "#e8a020";
+  roundRect(kx - 74, ky - 118, 148, 210, 20); ctx.fill();
+  ctx.fillStyle = "#d94f4f";
+  roundRect(kx - 58, ky - 100, 116, 176, 14); ctx.fill();
+  ctx.fillStyle = "#c77f1a"; roundRect(kx - 84, ky + 84, 168, 18, 9); ctx.fill();
+  ctx.fillStyle = "#ffcd40";
+  [[-74, -118], [74, -118]].forEach(function (p) { ctx.beginPath(); ctx.arc(kx + p[0], ky + p[1], 10, 0, 6.29); ctx.fill(); });
+  // tentacles
+  ctx.fillStyle = "#9680cd";
+  for (let i = 0; i < 5; i++) {
+    const tx = kx + (i - 2) * 30, ty = ky + 74 + Math.sin(t * 2.2 + i * 0.9) * 7;
+    ctx.beginPath(); ctx.ellipse(tx, ty, 15, 19, 0, 0, 6.29); ctx.fill();
+  }
+  ctx.fillStyle = "#a894da";
+  for (let i = 0; i < 5; i++) {
+    const tx = kx + (i - 2) * 30, ty = ky + 82 + Math.sin(t * 2.2 + i * 0.9) * 7;
+    ctx.beginPath(); ctx.ellipse(tx, ty, 7, 9, 0, 0, 6.29); ctx.fill();
+  }
+  // head
+  ctx.fillStyle = "#9680cd";
+  ctx.beginPath(); ctx.arc(kx, ky, 66, Math.PI, 0); ctx.fill();
+  ctx.fillRect(kx - 66, ky - 2, 132, 48);
+  ctx.beginPath(); ctx.ellipse(kx, ky + 44, 66, 20, 0, 0, 6.29); ctx.fill();
+  ctx.fillStyle = "#322040";
+  ctx.beginPath(); ctx.arc(kx - 26, ky + 8, 6.5, 0, 6.29); ctx.fill();
+  ctx.beginPath(); ctx.arc(kx + 26, ky + 8, 6.5, 0, 6.29); ctx.fill();
+  ctx.fillStyle = "#fff";
+  ctx.beginPath(); ctx.arc(kx - 24, ky + 5, 2.4, 0, 6.29); ctx.fill();
+  ctx.beginPath(); ctx.arc(kx + 28, ky + 5, 2.4, 0, 6.29); ctx.fill();
+  ctx.fillStyle = "rgba(244,140,170,.6)";
+  ctx.beginPath(); ctx.ellipse(kx - 46, ky + 24, 10, 6, 0, 0, 6.29); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(kx + 46, ky + 24, 10, 6, 0, 0, 6.29); ctx.fill();
+  ctx.strokeStyle = "#322040"; ctx.lineWidth = 3.4; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.arc(kx, ky + 18, 13, Math.PI * 0.12, Math.PI * 0.88); ctx.stroke();
+  // crown
+  ctx.fillStyle = "#ffcd40"; ctx.strokeStyle = "#e0a800"; ctx.lineWidth = 2;
+  const gy = ky - 74;
+  ctx.beginPath();
+  ctx.moveTo(kx - 27, gy + 14); ctx.lineTo(kx - 27, gy - 12); ctx.lineTo(kx - 13, gy + 1); ctx.lineTo(kx, gy - 18);
+  ctx.lineTo(kx + 13, gy + 1); ctx.lineTo(kx + 27, gy - 12); ctx.lineTo(kx + 27, gy + 14); ctx.closePath(); ctx.fill(); ctx.stroke();
+}
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function drawCoin(o) {
+  ctx.save(); ctx.translate(o.x, o.y);
+  ctx.beginPath(); ctx.arc(0, 0, o.r, 0, 6.29); ctx.fillStyle = o.body; ctx.fill();
+  ctx.lineWidth = 5; ctx.strokeStyle = o.edge; ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, 0, o.r - 7, 0, 6.29); ctx.lineWidth = 2; ctx.stroke();
+  if (o.kind === "dog") {
+    ctx.fillStyle = o.body; ctx.strokeStyle = o.edge; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.ellipse(-17, -20, 7, 11, -0.5, 0, 6.29); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(17, -20, 7, 11, 0.5, 0, 6.29); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#5b4020";
+    ctx.beginPath(); ctx.arc(-9, -3, 3.4, 0, 6.29); ctx.fill();
+    ctx.beginPath(); ctx.arc(9, -3, 3.4, 0, 6.29); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0, 5, 5, 4, 0, 0, 6.29); ctx.fill();
+    ctx.strokeStyle = "#5b4020"; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.arc(0, 8, 8, Math.PI * 0.2, Math.PI * 0.8); ctx.stroke();
+  } else if (o.kind === "frog") {
+    ctx.fillStyle = o.body; ctx.strokeStyle = o.edge; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(-13, -24, 8, 0, 6.29); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(13, -24, 8, 0, 6.29); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#fff";
+    ctx.beginPath(); ctx.arc(-13, -24, 4.6, 0, 6.29); ctx.fill();
+    ctx.beginPath(); ctx.arc(13, -24, 4.6, 0, 6.29); ctx.fill();
+    ctx.fillStyle = "#1d4d12";
+    ctx.beginPath(); ctx.arc(-13, -24, 2.4, 0, 6.29); ctx.fill();
+    ctx.beginPath(); ctx.arc(13, -24, 2.4, 0, 6.29); ctx.fill();
+    ctx.strokeStyle = "#1d4d12"; ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.arc(0, 2, 12, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke();
+  } else if (o.kind === "cat") {
+    ctx.fillStyle = o.body; ctx.strokeStyle = o.edge; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(-19, -14); ctx.lineTo(-15, -28); ctx.lineTo(-4, -19); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(19, -14); ctx.lineTo(15, -28); ctx.lineTo(4, -19); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#6b4a2a";
+    ctx.beginPath(); ctx.arc(-9, -3, 3.2, 0, 6.29); ctx.fill();
+    ctx.beginPath(); ctx.arc(9, -3, 3.2, 0, 6.29); ctx.fill();
+    ctx.fillStyle = "#f48cae"; ctx.beginPath(); ctx.ellipse(0, 4, 3.6, 2.8, 0, 0, 6.29); ctx.fill();
+    ctx.strokeStyle = "#6b4a2a"; ctx.lineWidth = 1.8;
+    [-1, 1].forEach(function (s) { for (let i = 0; i < 2; i++) { ctx.beginPath(); ctx.moveTo(s * 12, 3 + i * 5); ctx.lineTo(s * 24, 1 + i * 6); ctx.stroke(); } });
+  } else { // ghost coin
+    ctx.fillStyle = "#322040";
+    ctx.beginPath(); ctx.arc(-8, -3, 3.6, 0, 6.29); ctx.fill();
+    ctx.beginPath(); ctx.arc(8, -3, 3.6, 0, 6.29); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0, 8, 5, 6.5, 0, 0, 6.29); ctx.fill();
+  }
+  ctx.restore();
+}
+function drawHook(o) {
+  ctx.save(); ctx.translate(o.x, 0);
+  ctx.strokeStyle = "rgba(230,240,245,.85)"; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, o.drop); ctx.stroke();
+  ctx.strokeStyle = "#cfd8dc"; ctx.lineWidth = 5; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.arc(0, o.drop + 14, 13, Math.PI * 0.15, Math.PI * 1.55); ctx.stroke();
+  ctx.fillStyle = "#ffd94d";
+  ctx.beginPath(); ctx.moveTo(0, o.drop - 2); ctx.lineTo(-6, o.drop - 14); ctx.lineTo(6, o.drop - 14); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+function drawNet(o) {
+  ctx.save(); ctx.translate(o.x, o.y);
+  ctx.fillStyle = "rgba(240,248,250,.28)"; ctx.fillRect(0, 0, o.w, o.h);
+  ctx.strokeStyle = "rgba(240,248,250,.9)"; ctx.lineWidth = 2;
+  for (let gx = 0; gx <= o.w; gx += 11) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, o.h); ctx.stroke(); }
+  for (let gy = 0; gy <= o.h; gy += 11) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(o.w, gy); ctx.stroke(); }
+  ctx.strokeStyle = "#8d6e63"; ctx.lineWidth = 4; ctx.strokeRect(0, 0, o.w, o.h);
+  ctx.fillStyle = "#ff8a7a";
+  ctx.beginPath(); ctx.arc(o.w / 2, -6, 7, 0, 6.29); ctx.fill();
+  ctx.restore();
+}
+function drawPickup(p, t) {
+  const bob = Math.sin(p.phase) * 4;
+  if (p.type === "star") {
+    starPath(p.x, p.y + bob, 17, 8, -Math.PI / 2 + Math.sin(t * 2 + p.phase) * 0.25);
+    ctx.fillStyle = "#ffd94d"; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = "#e0a800"; ctx.stroke();
+  } else {
+    ctx.beginPath(); ctx.arc(p.x, p.y + bob, 11, 0, 6.29);
+    ctx.fillStyle = "rgba(255,255,255,.30)"; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.stroke();
+    ctx.beginPath(); ctx.arc(p.x - 4, p.y + bob - 4, 3.4, 0, 6.29); ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.fill();
+  }
+}
+function draw(t) {
+  // sea gradient
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, "#35b6d9"); g.addColorStop(0.55, "#1899bd"); g.addColorStop(1, "#0d6a8c");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // light rays
+  ctx.fillStyle = "rgba(255,255,255,.06)";
+  [180, 480, 760].forEach(function (rx) {
+    ctx.beginPath(); ctx.moveTo(rx, 0); ctx.lineTo(rx + 70, 0); ctx.lineTo(rx + 170, H); ctx.lineTo(rx + 30, H); ctx.closePath(); ctx.fill();
+  });
+  // sandy floor
+  ctx.fillStyle = "#dec695";
+  ctx.beginPath(); ctx.ellipse(W / 2, H + 46, W * 0.72, 76, 0, Math.PI, 0); ctx.fill();
+  // corals
+  [[60, "#f47882"], [110, "#faa078"], [W - 260, "#96c8aa"], [30, "#96c8aa"]].forEach(function (c) {
+    ctx.fillStyle = c[1]; ctx.fillRect(c[0] - 4, H - 66, 8, 42);
+    ctx.beginPath(); ctx.ellipse(c[0], H - 68, 14, 10, 0, 0, 6.29); ctx.fill();
+  });
+  // ambient bubbles
+  for (let i = 0; i < 12; i++) {
+    const bx = (i * 173) % W, by = H - ((t * 42 + i * 97) % (H + 60)) + 20, br = 3.5 + (i % 4) * 2;
+    ctx.beginPath(); ctx.arc(bx, by, br, 0, 6.29); ctx.strokeStyle = "rgba(255,255,255,.5)"; ctx.lineWidth = 1.6; ctx.stroke();
+  }
+  drawKrakenThrone(t);
+  pickups.forEach(function (p) { drawPickup(p, t); });
+  obstacles.forEach(function (o) {
+    if (o.type === "coin") drawCoin(o); else if (o.type === "hook") drawHook(o); else drawNet(o);
+  });
+  const blink = (t % 3.4) < 0.12;
+  const flash = performance.now() < invulnUntil && Math.floor(t * 14) % 2 === 0;
+  ctx.save(); if (flash) ctx.globalAlpha = 0.35;
+  drawPofuduk(player.x, player.y, 0.36, player.tilt, blink);
+  ctx.restore();
+  if (!running) return;
+}
+
+/* ---------- ambient page bubbles ---------- */
+(function () {
+  const bg = $("bubblesBg");
+  for (let i = 0; i < 16; i++) {
+    const s = document.createElement("span");
+    const sz = 8 + Math.random() * 22;
+    s.style.width = s.style.height = sz + "px";
+    s.style.left = Math.random() * 100 + "%";
+    s.style.animationDuration = 9 + Math.random() * 12 + "s";
+    s.style.animationDelay = -Math.random() * 14 + "s";
+    bg.appendChild(s);
+  }
+})();
+renderBoard();
+</script>
+</body>
+</html>
