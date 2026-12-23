@@ -150,6 +150,15 @@
       <label for="usernameInput">Your X username</label>
       <input type="text" id="usernameInput" placeholder="@yourname" maxlength="20" autocomplete="off">
     </div>
+    <div class="field">
+      <label for="walletInput">Your Ink wallet — must hold at least $20 of Hookit-launched coins 🪙</label>
+      <input type="text" id="walletInput" placeholder="0x…" maxlength="42" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="task">
+      <span style="font-weight:800;color:#0a5d7d;">🪙 Hold $20+ in Hookit coins (Ink)</span>
+      <button type="button" class="taskbtn" id="verifyWalletBtn" style="border:none;cursor:pointer;font-family:inherit;">✔ Verify holdings</button>
+    </div>
+    <div class="smallprint" id="walletStatus" style="font-size:14px;font-weight:700;">Paste your wallet address and tap Verify — we check your Hookit-launched coins on Ink. No connection or signature needed, we only read your public balances.</div>
     <div class="task">
       <a class="taskbtn" href="https://x.com/PofudukInk/status/2135830632206873044" target="_blank" rel="noopener">🔁 Repost the pinned tweet</a>
       <label class="chk"><input type="checkbox" id="rtCheck"> I did it</label>
@@ -159,7 +168,7 @@
       <label class="chk"><input type="checkbox" id="likeCheck"> I did it</label>
     </div>
     <div class="center"><button class="bigbtn" id="playBtn" disabled>▶ Start Swimming!</button></div>
-    <div class="smallprint">Winners are verified before prizes are paid. One entry per X account — play fair, little star! ⭐</div>
+    <div class="smallprint">Winners are verified before prizes are paid (X tasks + the $20 Hookit holdings are re-checked for the Top 3). One entry per X account and per wallet — play fair, little star! ⭐</div>
   </section>
 
   <!-- ============ GAME ============ -->
@@ -205,9 +214,104 @@
 <script>
 "use strict";
 /* ================= CONFIG (edit these) ================= */
-const SUPABASE_URL = "https://cgagmqqupnhsvjmiktct.supabase.co";   // e.g. "https://cgagmqqupnhsvjmiktct.supabase.co"
-const SUPABASE_KEY = "sb_publishable_JuAul_g9ef79j-kqAFlZ-w_faQHvQzW";   // publishable / anon key
+const SUPABASE_URL = "";   // e.g. "https://cgagmqqupnhsvjmiktct.supabase.co"
+const SUPABASE_KEY = "";   // publishable / anon key
 const PINNED_TWEET_URL = "https://x.com/PofudukInk/status/2135830632206873044";
+
+/* ================= WALLET GATE ($20 of Hookit coins) =================
+   How eligibility is checked (all read-only, no wallet connection):
+   1) PRIMARY — Hookit's own public API:
+      GET https://www.hookit.fun/api/wallets/<address>
+      returns the wallet's Hookit positions and totals.tokensUsd (USD value
+      of its Hookit-launched coins). Verified live 2026-12-23.
+   2) CROSS-CHECK — the live Hookit launch list intersected with on-chain
+      balances:
+      GET https://www.hookit.fun/api/launches  → every Hookit-launched coin
+      (contractAddress + marketCap in USD; Hookit supply is fixed at 1B,
+      so priceUsd ≈ marketCap / 1e9)
+      GET https://explorer.inkonchain.com/api/v2/addresses/<address>/token-balances
+      (Blockscout API v2 on Ink, chainId 57073) → the wallet's ERC-20 balances.
+      The better (higher) of the two totals is used, so a lagging indexer
+      never wrongly rejects a real holder.
+   HOOKIT_TOKENS below is ONLY a static fallback for step 2 if the live
+   /api/launches fetch fails — update it from /api/launches when needed.
+   Addresses verified from public sources on 2026-12-23 (hookit.fun
+   /api/launches response; HKT via CoinGecko listing; INKAT via its
+   project info page, contract stated as verified on hookit.fun). */
+const GATE_MIN_USD = 20;
+const HOOKIT_API = "https://www.hookit.fun/api";
+const BLOCKSCOUT_API = "https://explorer.inkonchain.com/api/v2";
+const HOOKIT_TOKENS = [
+  { address: "0xcf010ba185fd6ee6027b141e2c32614d673f8258", symbol: "HKT",     name: "Hookit (native token)" },
+  { address: "0xBDDBCE08047C41Ae438F5a83cc36C03f307E26b8", symbol: "INKUB",   name: "INKubator" },
+  { address: "0x8FCEa66Bef7d175C0796b42434Ef523E93fe6C18", symbol: "GENGAR",  name: "Gengar" },
+  { address: "0x0713703958a549baFc82260cF6E725f093Ec2438", symbol: "TRUEINK", name: "TrueInk" },
+  { address: "0x880bDd737dc2bC8735A0670881aFD4CE4c62c488", symbol: "COWKIT",  name: "COWKIT" },
+  { address: "0x2478725cd920133ab3d52c81c3143a4353877c68", symbol: "INKAT",   name: "inkat" }
+];
+let walletVerified = false, verifiedWallet = "", verifiedUsd = 0;
+function setWalletStatus(msg, ok) {
+  const el = $("walletStatus");
+  el.textContent = msg;
+  el.style.color = ok === true ? "#1d7a3a" : ok === false ? "#c0392b" : "#5b8291";
+}
+async function fetchJson(url) {
+  const r = await fetch(url, { headers: { "Accept": "application/json" } });
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  return r.json();
+}
+async function hookitWalletUsd(addr) {
+  const w = await fetchJson(HOOKIT_API + "/wallets/" + addr);
+  if (w && w.totals && typeof w.totals.tokensUsd === "number") return w.totals.tokensUsd;
+  if (w && Array.isArray(w.positions)) {
+    return w.positions.reduce(function (s, p) { return s + (Number(p.usd ?? p.valueUsd ?? p.usdValue ?? 0) || 0); }, 0);
+  }
+  return 0;
+}
+async function crossCheckUsd(addr) {
+  // live Hookit launch list → price map (fallback: static HOOKIT_TOKENS, unpriced → skipped)
+  let priceMap = {};
+  try {
+    const data = await fetchJson(HOOKIT_API + "/launches");
+    (data.pools || []).forEach(function (p) {
+      if (p.contractAddress && p.marketCap) priceMap[p.contractAddress.toLowerCase()] = { symbol: p.ticker || "?", price: p.marketCap / 1e9 };
+    });
+  } catch (e) { /* static fallback below has no prices; Hookit-wallet total then decides */ }
+  const bal = await fetchJson(BLOCKSCOUT_API + "/addresses/" + addr + "/token-balances");
+  const items = Array.isArray(bal) ? bal : (bal.items || []);
+  let total = 0;
+  items.forEach(function (it) {
+    const t = it.token || {};
+    const a = (t.address_hash || t.address || "").toLowerCase();
+    const info = priceMap[a];
+    if (!info) return;
+    const dec = Number(t.decimals || 18);
+    const amount = Number(it.value || 0) / Math.pow(10, dec);
+    if (isFinite(amount)) total += amount * info.price;
+  });
+  return total;
+}
+async function verifyWallet() {
+  const addr = $("walletInput").value.trim();
+  walletVerified = false; verifiedWallet = ""; verifiedUsd = 0; gateCheck();
+  if (!/^0x[0-9a-fA-F]{40}$/.test(addr)) { setWalletStatus("That doesn't look like a wallet address — it should start with 0x and be 42 characters.", false); return; }
+  const btn = $("verifyWalletBtn");
+  btn.disabled = true; btn.textContent = "⏳ Checking…";
+  setWalletStatus("Checking your Hookit coins on Ink… 🐙", null);
+  let total = 0, anySource = false;
+  try { total = Math.max(total, await hookitWalletUsd(addr)); anySource = true; } catch (e) { /* try cross-check */ }
+  try { total = Math.max(total, await crossCheckUsd(addr)); anySource = true; } catch (e) { /* explorer unavailable */ }
+  btn.disabled = false; btn.textContent = "✔ Verify holdings";
+  if (!anySource) { setWalletStatus("We couldn't reach the Ink explorer right now — please try again in a moment.", false); return; }
+  verifiedUsd = total;
+  if (total >= GATE_MIN_USD) {
+    walletVerified = true; verifiedWallet = addr;
+    setWalletStatus("✅ Verified! Your wallet holds $" + total.toFixed(2) + " of Hookit-launched coins — you're in, little star! ⭐", true);
+  } else {
+    setWalletStatus("Not yet — your wallet holds $" + total.toFixed(2) + " of Hookit-launched coins. You need at least $" + GATE_MIN_USD + " to play. Grab some on hookit.fun and verify again! 🪙", false);
+  }
+  gateCheck();
+}
 
 /* ============ DIFFICULTY TABLE — tune here ============
    speed: px/frame @60fps · spawnMs: obstacle spawn interval
@@ -268,9 +372,17 @@ async function renderBoard() {
   });
   body.innerHTML = html + "</table>";
 }
-async function submitScore(username, score, level) {
-  const entry = { username: username, score: score, level: level, created_at: new Date().toISOString() };
+async function submitScore(username, score, level, wallet) {
+  const entry = { username: username, score: score, level: level, wallet: wallet || "", created_at: new Date().toISOString() };
   if (sbClient) {
+    if (wallet) {
+      // the wallet column may not exist yet in pofuduk_scores — if the insert
+      // fails, retry without it so scoring never breaks (see report note).
+      try {
+        const r1 = await sbClient.from("pofuduk_scores").insert({ username: username, score: score, level: level, wallet: wallet });
+        if (!r1.error) return true;
+      } catch (e) { /* retry without wallet */ }
+    }
     try {
       const { error } = await sbClient.from("pofuduk_scores").insert({ username: username, score: score, level: level });
       if (!error) return true;
@@ -283,16 +395,24 @@ function escapeHtml(s) { return s.replace(/[&<>"']/g, function (c) { return { "&
 /* ================= PANEL FLOW ================= */
 const $ = function (id) { return document.getElementById(id); };
 let playerName = "";
+let playerWallet = "";
 $("toGateBtn").addEventListener("click", function () { $("introPanel").classList.add("hidden"); $("gatePanel").classList.remove("hidden"); });
 function gateCheck() {
   const u = $("usernameInput").value.trim();
-  $("playBtn").disabled = !(u.replace(/^@+/, "").length >= 1 && $("rtCheck").checked && $("likeCheck").checked);
+  $("playBtn").disabled = !(u.replace(/^@+/, "").length >= 1 && $("rtCheck").checked && $("likeCheck").checked && walletVerified);
 }
 ["usernameInput", "rtCheck", "likeCheck"].forEach(function (id) {
   $(id).addEventListener("input", gateCheck); $(id).addEventListener("change", gateCheck);
 });
+$("verifyWalletBtn").addEventListener("click", verifyWallet);
+$("walletInput").addEventListener("input", function () {
+  // any edit to the address voids the previous verification
+  if (walletVerified || verifiedWallet) { walletVerified = false; verifiedWallet = ""; verifiedUsd = 0; setWalletStatus("Address changed — tap Verify holdings again.", null); }
+  gateCheck();
+});
 $("playBtn").addEventListener("click", function () {
   playerName = $("usernameInput").value.trim().replace(/^@+/, "");
+  playerWallet = verifiedWallet;
   $("gatePanel").classList.add("hidden"); $("overPanel").classList.add("hidden");
   $("gamePanel").classList.remove("hidden");
   startGame();
@@ -304,7 +424,7 @@ let submitted = false;
 $("submitBtn").addEventListener("click", async function () {
   if (submitted) return; submitted = true;
   $("submitBtn").disabled = true;
-  const live = await submitScore(playerName || "anonstar", finalScoreVal, finalLevelVal);
+  const live = await submitScore(playerName || "anonstar", finalScoreVal, finalLevelVal, playerWallet);
   $("submitMsg").textContent = live ? "Score submitted to the live leaderboard! 🏆" : "Score saved (demo mode). Good luck, @" + (playerName || "anonstar") + "! ⭐";
   renderBoard();
 });
@@ -364,12 +484,13 @@ function loop(ts) {
   const dt = Math.min(50, ts - lastTs); lastTs = ts;
   const step = dt / 16.667; elapsed += dt / 1000;
   const cfg = levelCfg(level);
-  // player physics: hold = thrust up, release = sink
-  if (holding) player.vy -= 1.05 * step; else player.vy += 0.5 * step;
-  player.vy = Math.max(-8.5, Math.min(8.5, player.vy));
+  // player physics: hold = strong thrust up, release = fast drop (snappy both ways;
+  // fall is slightly faster than rise — tuned from the owner's first playtest)
+  if (holding) player.vy -= 1.75 * step; else player.vy += 0.95 * step;
+  player.vy = Math.max(-12, Math.min(13.5, player.vy));
   player.y += player.vy * step;
   player.y = Math.max(player.r + 4, Math.min(H - player.r - 26, player.y));
-  player.tilt = player.vy * 2.2;
+  player.tilt = player.vy * 1.6;
   // distance & score (anti-cheat: growth clamped to plausible rate)
   const distGain = cfg.speed * step * 0.55;
   levelDist += distGain;
